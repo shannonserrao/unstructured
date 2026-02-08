@@ -70,6 +70,7 @@ from unstructured.partition.pdf_image.pdf_image_utils import (
     save_elements,
 )
 from unstructured.partition.pdf_image.pdfminer_processing import (
+    _extract_text_from_line_with_spacing,
     check_annotations_within_element,
     clean_pdfminer_inner_elements,
     get_links_in_element,
@@ -80,6 +81,7 @@ from unstructured.partition.pdf_image.pdfminer_processing import (
 )
 from unstructured.partition.pdf_image.pdfminer_utils import (
     PDFMinerConfig,
+    extract_text_objects,
     open_pdfminer_pages_generator,
     rect_to_bbox,
 )
@@ -523,7 +525,18 @@ def _process_pdfminer_pages(
                     urls_metadata.append(map_bbox_and_index(words, annot))
 
             if hasattr(obj, "get_text"):
-                _text_snippets: list[str] = [obj.get_text()]
+                # Use character-level space detection for each text line within
+                # the text box to handle PDFs with tight kerning (e.g., academic
+                # papers) where pdfminer's default word_margin may miss spaces.
+                inner_lines = extract_text_objects(obj)
+                if inner_lines:
+                    _text_snippets = [
+                        "".join(
+                            _extract_text_from_line_with_spacing(line) for line in inner_lines
+                        )
+                    ]
+                else:
+                    _text_snippets = [obj.get_text()]
             else:
                 _text = _extract_text(obj)
                 _text_snippets = re.split(PARAGRAPH_PATTERN, _text)

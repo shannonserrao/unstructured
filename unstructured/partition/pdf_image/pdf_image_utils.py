@@ -478,10 +478,12 @@ def convert_pdf_to_images(
 
 
 def remove_control_characters(text: str) -> str:
-    """Removes control characters from text."""
+    """Removes control characters from text and collapses multiple spaces."""
 
     # Replace newline character with a space
     text = text.replace("\t", " ").replace("\n", " ")
     # Remove other control characters
-    out_text = "".join(c for c in text if unicodedata.category(c)[0] != "C")
-    return out_text
+    text = "".join(c for c in text if unicodedata.category(c)[0] != "C")
+    # Collapse multiple consecutive spaces into a single space
+    text = re.sub(r" {2,}", " ", text)
+    return text.strip()
